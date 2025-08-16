@@ -114,9 +114,18 @@ module Homebrew
       def setup_formulae_deps_instances(formula, formula_name, args:)
         conflicts = formula.conflicts
         formula_recursive_dependencies = formula.recursive_dependencies.map(&:to_formula)
+
+        build_only_deps = formula.deps
+          .select { |dep| dep.build? && !dep.test? }
+          .map { |dep| dep.to_formula.name }
+
         formula_recursive_dependencies.each do |dependency|
-          conflicts += dependency.conflicts
+          unless build_only_deps.include?(dependency.name)
+            conflicts += dependency.conflicts
+          end
         end
+
+        conflicts = conflicts.reject { |conflict| build_only_deps.include?(conflict.name) }
 
         # If we depend on a versioned formula, make sure to unlink any other
         # installed versions to make sure that we use the right one.
